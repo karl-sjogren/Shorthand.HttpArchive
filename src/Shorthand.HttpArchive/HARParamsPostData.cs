@@ -7,16 +7,32 @@ namespace Shorthand.HttpArchive;
 public record HARParamsPostData : HARPostDataBase {
     public required HARParam[] Params { get; set; }
 
-    internal new static async Task<HARParamsPostData> FromContentAsync(HttpContent content, CancellationToken cancellationToken) {
+    internal new static async Task<HARParamsPostData> FromContentAsync(HttpContent content, HAROptions options, CancellationToken cancellationToken) {
         var mimeType = content.Headers.ContentType?.MediaType;
 
+        HARParamsPostData result;
         if(mimeType is "application/x-www-form-urlencoded") {
-            return await FromFormUrlEncodedContentAsync(content, cancellationToken);
+            result = await FromFormUrlEncodedContentAsync(content, cancellationToken);
         } else if(mimeType?.StartsWith("multipart/form-data", StringComparison.OrdinalIgnoreCase) == true) {
-            return await FromMultipartFormDataContentAsync(content, mimeType, cancellationToken);
+            result = await FromMultipartFormDataContentAsync(content, mimeType, cancellationToken);
         } else {
             throw new NotSupportedException($"Content type '{mimeType}' is not supported.");
         }
+
+        if(options.MaskFormParameters.Length > 0) {
+            result.Params = result
+                .Params
+                .Select(param => {
+                    if(options.MaskFormParameters.Any(mask => string.Equals(mask, param.Name, StringComparison.OrdinalIgnoreCase))) {
+                        return param with { Value = "<Redacted>" };
+                    }
+
+                    return param;
+                })
+                .ToArray();
+        }
+
+        return result;
     }
 
     private static async Task<HARParamsPostData> FromFormUrlEncodedContentAsync(HttpContent content, CancellationToken cancellationToken) {

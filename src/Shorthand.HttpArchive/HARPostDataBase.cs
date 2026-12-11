@@ -4,7 +4,7 @@ public abstract record HARPostDataBase {
     public string? MimeType { get; set; }
     public string? Comment { get; set; }
 
-    internal static async Task<HARPostDataBase?> FromContentAsync(HttpContent? content, CancellationToken cancellationToken) {
+    internal static async Task<HARPostDataBase?> FromContentAsync(HttpContent? content, HAROptions options, CancellationToken cancellationToken) {
         if(content is null) {
             return null;
         }
@@ -12,7 +12,7 @@ public abstract record HARPostDataBase {
         var mimeType = content.Headers.ContentType?.MediaType;
 
         if(mimeType is "application/x-www-form-urlencoded" or "multipart/form-data") {
-            return await HARParamsPostData.FromContentAsync(content, cancellationToken);
+            return await HARParamsPostData.FromContentAsync(content, options, cancellationToken);
         } else {
             var buffer = await content.ReadAsByteArrayAsync(cancellationToken);
             return new HARTextPostData {

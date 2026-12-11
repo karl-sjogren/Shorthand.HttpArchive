@@ -56,7 +56,7 @@ public record HARRequest {
             .OfType<HARQueryStringValue>()
             .ToArray() ?? [];
 
-        var postData = await HARPostDataBase.FromContentAsync(requestMessage.Content, cancellationToken);
+        var postData = await HARPostDataBase.FromContentAsync(requestMessage.Content, options, cancellationToken);
         var headersSize = CalculateApproximateHeaderSize(requestMessage, headers);
 
         var bodySize = requestMessage.Content?.Headers.ContentLength ?? -1;
